@@ -14,6 +14,10 @@ apply it to the next thing.
 
 ## Start here
 
+**[Principles and evidence](docs/principles-and-evidence.md)** — our company motto, seven evidence labels and a worked recovery example.
+
+**[Research questions](docs/research-questions.md)** — proposed tests for model independence, review quality and recovery.
+
 **[The Co-Architect Method](docs/the-co-architect-method.md)** — how one person
 with no CS degree runs production infrastructure built by AI agents, and why the
 discipline, not the model, is what makes it hold.
