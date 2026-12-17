@@ -35,9 +35,9 @@ These labels describe how a claim is supported. They are not a confidence rankin
 
 A compact example for a review follows.
 
-> **Verified** — The sample project opened after an isolated restore and all 120 expected rows were present.  
+> **Verified** — The isolated restore produced 120 rows, matching the expected count.  
 > **Evidence** — A second reviewer compared the restored row count with the fixture manifest.  
-> **Unknown** — Attachment integrity and full-scale recovery time. Neither was tested.
+> **Unknown** — Row identities, attachment integrity and full-scale recovery time remain untested.
 
 If the next check finds a missing attachment, the row count still stands. Correct the broader recovery claim and link the new result. Keeping claims small makes corrections precise.
 
