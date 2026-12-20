@@ -1,6 +1,6 @@
 ---
 name: repo-genesis
-description: Give a repository its documentary backbone - README (the front door), docs/northstar.md (why it exists and what must stay true), docs/architecture.md (what it is and how it is shaped), docs/roadmap.md (in what order, and how a phase is known to be done). USE THIS AGGRESSIVELY the moment a project moves from being talked about to being built, even when the request sounds like ordinary writing or planning and names no document at all. Trigger on "fire the genesis docs", "let's fire genesis", "run genesis on this", "genesis this repo", "lay out the repo", "stand up the repo", "set up the new project", "we just finished hashing this out, make it real", "turn this plan into a repo", "flesh this out into something buildable", "scope this so a coding agent can pick it up", "get this on track to be built", "write the architecture", "we need a roadmap", "figure out what order to build this in", "how will we know when a phase is actually done", "what has to stay true here", "what are the invariants", "write the non-goals down", "I want a north star". Fire it immediately after a planning conversation when the human says the idea is ready - do not go hunting for more context first, the conversation is the input. If the deliverable is a repo's foundational planning documents, this skill applies; do not hand-roll them. Also use it to audit or repair existing planning docs: an architecture stuck at (PLACEHOLDER), a roadmap buried inside an architecture, invariants restated divergently in two documents, duplicate section numbers after amendments, a README describing a version that no longer exists, or a repo inherited from someone else that needs to become plannable. Do NOT use for authoring an individual work order, the builder kickoff, or reviewing a parked PR - that is co-architect-work-order. Do NOT use for copyediting an existing README, generating API reference docs, writing a single ADR in an existing set, sprint tickets, a customer-facing product roadmap, or explaining what these documents are.
+description: Give a repository its documentary backbone - README, docs/northstar.md (why, and what must stay true), docs/architecture.md (shape and rulings), docs/roadmap.md (order and exit gates). USE AGGRESSIVELY once a project moves from being talked about to being built, even when the ask sounds like ordinary planning and names no document. Trigger on "fire the genesis docs", "fire genesis", "lay out the repo", "stand up the repo", "turn this plan into a repo", "scope this so a coding agent can pick it up", "write the architecture", "we need a roadmap", "what order do we build this in", "what has to stay true here", "I want a north star". Fire right after a planning session once the human says the idea is ready - that conversation is the input; do not hunt for context first. Also audits and repairs existing planning docs - placeholder architecture, roadmap inside an architecture, invariants defined twice, duplicate section numbers, stale README. NOT for work orders, kickoffs, or PR review (co-architect-work-order).
 ---
 
 # A repository's documentary backbone
@@ -162,6 +162,15 @@ process performs that check.
   supersedes, what to read first.
 - **Amendments table**, dated, with rationale: *"Undocumented drift is a defect,
   not a shortcut."*
+- **The body states what is true now; history sits beside it, not in it.** When a
+  ruling is superseded, rewrite the body to the current ruling (its reason stays
+  with it), add the Amendments row, and move the superseded text and its long
+  reasoning to a history file beside the document (`docs/history/<doc>.md`),
+  linked from the row. Do it from the first amendment. The Amendments and
+  reconciliation tables stay in the document: they are the short index of history.
+  A retired section keeps its number and heading, with one line saying what
+  replaced it and where its history went. In one surveyed project the steering
+  documents grew on every reconciliation, to 2,134 lines, before a cut to 1,125.
 - **Never renumber or reuse a section number.** New sections continue the
   sequence. Not tidiness: in one surveyed project, forty-two source files and
   nineteen test files cite the architecture by invariant and section number, so
@@ -305,6 +314,7 @@ set exists to prevent; convenience does not change that.
 - Status line, Amendments, Provenance present — even if Amendments holds one seed
   row. (README: status line only.)
 - No section number appears twice.
+- The body reads as current: superseded rulings are in history files, not inline.
 - No `(PLACEHOLDER)`; open questions name a decider and what they block.
 - Every ruling and non-goal carries its reason.
 - Invariants defined in exactly one document, numbered, referenced elsewhere by

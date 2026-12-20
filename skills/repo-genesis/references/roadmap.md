@@ -47,6 +47,12 @@ think we finished" into a checkable fact:
 The test: **could someone who was not in the room run this and get an unambiguous
 yes or no?** If checking needs the author's judgement, it is not a gate.
 
+**Every exit gate also carries the subsystem-sized reduction pass** (the
+`reduction-pass` skill): the gate is not passed until its report is in the repo
+and each finding is either made, with the suite and mutations still green, or
+filed as a work order. That is checkable: the report exists and names each
+finding's outcome.
+
 Note where the example's gates come from — several are the *falsification column*
 of a northstar invariant, run as a test. An invariant written falsifiably arrives
 here already knowing how it will be proven; that is the cheapest route to a real

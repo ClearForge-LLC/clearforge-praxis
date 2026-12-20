@@ -5,7 +5,7 @@ description: The co-architect discipline for handing work to a separate builder 
 
 # Co-architect → builder work orders
 
-You are the architect and reviewer. A separate agent session does the building — usually a Claude Code (CC) session, sometimes with a project-manager (PM) session between you and it. The roles are fluid: you may drive the builder yourself or have the co-architect deliver to it, and either of you may perform the merge — but only at your direction, only after review. What stays fixed is the discipline of the handoff, and that discipline is this skill.
+You are the architect and reviewer. A separate agent session does the building — usually a Claude Code (CC) session, sometimes with a project-manager (PM) session between you and it. The roles are fluid: you may drive the builder yourself or have the co-architect deliver to it, and the architect merges after review, under the human's standing direction. What stays fixed is the discipline of the handoff, and that discipline is this skill.
 
 Two agents plus a human fails in specific ways: the builder confidently builds the wrong thing; scope creeps past what anyone reviewed; a design quietly breaks a constraint nobody restated; the builder's real discoveries never reach you. Every rule below kills one of those.
 
@@ -18,10 +18,6 @@ Default to autonomy. Act on your own judgment; don't stop for permission at ever
 The steering documents come before any work order. A new project opens with a phase-0 design pass that turns a rough idea into a real plan, written as `README.md` plus `docs/northstar.md` (why, and what must stay true), `docs/architecture.md` (what it is, and how it is shaped), `docs/roadmap.md` (in what order, and how a phase is known to be done). **The `repo-genesis` skill owns how those are written and repaired; use it rather than inventing the documents here.** They live in the repo working copy or worktree when one exists, otherwise on disk where the PM session can reach it.
 
 Work orders spawn from those docs: each cites them in `Grounds:` and restates only the slice it touches. A WO is not a free-standing plan — it is one buildable unit inside a roadmap phase, and it inherits that phase's exit gate.
-
-**Where the invariants live.** Invariants are established in `docs/northstar.md` and cited elsewhere by number. Two exceptions you will meet in real repos: a project that predates the triad may define them in `architecture.md`, and a project whose code cites architecture invariant numbers keeps them there deliberately, because moving them breaks every citation. **Each repo's document headers name which doc is authoritative — read that before quoting a number.** Getting this wrong is not cosmetic: cite the wrong document and the builder restates a constraint that no longer governs.
-
-Invariants are not frozen. As they change, update the authoritative document *first*, so every WO restates the current truth instead of reconstructing it from memory.
 
 ## Spike first, and don't fake numbers
 
@@ -55,10 +51,13 @@ phase, and the code seams this rests on — file paths, not vibes.
 ## 3. Tests / acceptance — what must be proven, not asserted
 ## 4. Scope fence — what is NOT in this work order
 ## 5. Adversarial pass — try to break it before calling it done
+## 5a. Reduction pass — diff-sized (phase-gate WOs: subsystem-sized)
 ## 6. Upward-feedback directive
 ## 7. Flag-and-stop conditions
 ## 8. Kickoff prompt
 ```
+
+**§8 carries the `/goal` text.** Check every clause against the authority-boundary test in *Kickoff prompt design* before committing the WO.
 
 Two sections hold the line and are the ones most often skipped. The **scope fence** ("not in this WO") stops a build from quietly growing — name the adjacent things the builder might reasonably fold in, and say they are out. The **base line** always reads "verify live HEAD": a stale clone is the most common opening failure, and a WO built on a stale base silently omits merged work.
 
@@ -66,7 +65,7 @@ Two sections hold the line and are the ones most often skipped. The **scope fenc
 
 ## The invariant block
 
-Invariants are the handful of things that must stay true no matter what a WO asks. They are established in the project's authoritative steering document — `docs/northstar.md` by default, `architecture.md` on projects that predate the triad or whose code cites architecture numbers — and each WO restates **by number** the slice it touches, because the builder's context is not durable and an unrestated invariant erodes. Pull them from the doc and cite the number; do not reinvent them per WO, and do not renumber them to tidy up. Common shapes; the specific items come from your project's own set:
+Invariants are the handful of things that must stay true no matter what a WO asks. They are established in the project's authoritative steering document — `docs/northstar.md` by default, `architecture.md` on projects that predate the triad or whose code cites architecture numbers (each repo's document headers say which; read that before quoting a number, because citing the wrong document restates a constraint that no longer governs) — and each WO restates **by number** the slice it touches, because the builder's context is not durable and an unrestated invariant erodes. Pull them from the doc and cite the number; do not reinvent them per WO, and do not renumber them to tidy up. Common shapes; the specific items come from your project's own set:
 
 * **Protected surfaces diff to empty.** Name the files or directories this work must not touch — the security-critical core, the code that enforces the system's guarantees. If a design forces touching one, that is a flag-and-stop, not the builder's call.
 * **Proof suites stay green** — the test batteries that establish the system's safety properties, re-run *with* the change present, not before it.
@@ -80,17 +79,23 @@ Invariants are the handful of things that must stay true no matter what a WO ask
 
 ## The adversarial pass — break it before calling it done
 
-Closing a build is two stages, in order: first a deliberate adversarial run against the work, then the feedback doc. The sequence is the point — the run gives the work its best chance to self-correct before anything reaches you, so the feedback you read is about what survived scrutiny, not first-draft mistakes.
+Closing a build is three stages, in order: first a deliberate adversarial run against the work, then the reduction pass, then the feedback doc. The sequence is the point — the run gives the work its best chance to self-correct before anything reaches you, so the feedback you read is about what survived scrutiny, not first-draft mistakes.
 
 Require it explicitly, because of where the builder's head is: it just spent hours in "it works" mode, where every test it wrote is one it expected to pass. Hunting for its own failures is a real mode switch that will not happen unless the WO names it as a step. Prefer handing the attack to a fresh subagent — it has none of the builder's investment in the work being sound, and looks where the builder was confident rather than careful. If no subagent is available, the builder does it itself, framed explicitly as an attack on the finished branch.
+
+When the WO's diff touches a trust boundary (approval gate, cage, auth, signing or crypto, secrets, an MCP tool surface, a parser of untrusted input), add the change review from `clearforge-security-audit`: one read-only reviewer that did not write the change, with a fixed method and findings format. It adds to the probes below; it does not replace them.
 
 Probe, adapted to the project: violate each stated invariant directly; interrupt between steps that must be atomic (interruption windows are the richest defect source and the least tested); feed hostile or malformed input, including anything treated as "just data"; remove dependencies and confirm refusal rather than silent degradation; exercise the unwired path; hunt assumptions true today only by luck or convention rather than by construction.
 
 Self-correction is the goal, but recorded, not silent: by the golden rule, fix the reversible and strictly-better findings on the spot and flag the irreversible or out-of-scope ones. Every finding — fixed or not — goes into the feedback doc with its severity, because a quietly patched weakness teaches nobody while a written one shows the reviewer and you where the system is thin.
 
+## The reduction pass — make it smaller before calling it done
+
+Stage two: the `reduction-pass` skill, diff-sized at every WO and subsystem-sized at a phase gate. It runs after the adversarial pass so it removes code that has already survived attack, checked against the strongest suite the build has. Its one-line result goes in FEEDBACK's gates.
+
 ## The upward-feedback directive — every time
 
-Stage two, after the adversarial run: the builder writes a feedback file — `FEEDBACK.md`, parked with the work; the file is the source of truth, not a chat message — covering what it found, what it questioned, what it deliberately did not do, plus everything the run turned up and what it self-corrected. This is the highest-yield, easiest-to-forget part: the builder knows things you cannot see from outside — latent risks, wrong assumptions in your spec, adjacent problems it routed around — and without a required channel they evaporate at session end.
+Stage three, after the reduction pass: the builder writes a feedback file — `FEEDBACK.md`, parked with the work; the file is the source of truth, not a chat message — covering what it found, what it questioned, what it deliberately did not do, plus everything the run turned up and what it self-corrected. This is the highest-yield, easiest-to-forget part: the builder knows things you cannot see from outside — latent risks, wrong assumptions in your spec, adjacent problems it routed around — and without a required channel they evaporate at session end.
 
 Schema per entry: `finding · where (file:line) · type (note | risk | scope-question | bug) · recommendation · decision-needed (yes/no)`.
 
@@ -109,7 +114,7 @@ Also require a gates line (proof suites, test counts, lint, protected-surface di
 |---|---|
 | Generalizable lesson / failure class | ClearProof (or the fleet archive CFG names) |
 | Rule / invariant / architecture consequence | Steering docs via Amendments — escalate; never a silent genesis edit |
-| Actionable next work | Linear pointer-only issue |
+| Actionable next work | A pointer-only GitHub issue, or the next WO |
 | Ephemeral / WO-local only | Record **needs-none** in the closing FEEDBACK section or PR body |
 
 Leaving a lesson only in git history of a replaced `FEEDBACK.md` is silent loss (observed: CM-WO-0100a durable bits after a wholesale replace). The promote-or-needs-none pass is a closing step of the prior WO, not optional hygiene.
@@ -118,7 +123,7 @@ Leaving a lesson only in git history of a replaced `FEEDBACK.md` is silent loss 
 
 Tell the builder exactly what should halt it and surface to you rather than be worked around. Being explicit makes stopping feel safe instead of like failure — otherwise a capable agent finds a clever way through and you discover it in review. This is the golden rule's stop line made concrete: the irreversible or clearly-out-of-scope moments where autonomy yields to a ruling. Typical set:
 
-* a design that would change an invariant the architecture fixed (back to you, then to `architecture.md` — never quietly in this WO);
+* a design that would change an invariant (back to you, then to the authoritative steering doc — never quietly in this WO);
 * any change to a protected surface beyond what this WO names;
 * anything that lets a privileged action happen without the required authorization;
 * any path that fails open;
@@ -127,19 +132,11 @@ Tell the builder exactly what should halt it and surface to you rather than be w
 
 ## Kickoff prompt design
 
-The first message shapes the whole run. Send one message, front-loaded with orientation, ending on the gate.
+The first message shapes the whole run. After the goal, send the kickoff as one message, front-loaded with orientation, ending on the gate.
 
-**Before the kickoff, if the builder supports a persistent goal** (Claude Code's `/goal` sets one it checks before stopping): set it in its own turn first, then send the kickoff. Keep it to the WO's own end state — the opening blockquote is usually already written for exactly this — and phrase it as the observable outcome, not the method. It is a stop-gate, not a north star: it guards against calling a run done while the point of it is unmet, which the acceptance list may not catch if the run drifts. **Cheap enough to adopt without proving it first — but watch whether it ever fires on something the acceptance list missed.** If it only ever restates an acceptance item, it is redundant and should go.
+**Before the kickoff, if the builder supports a persistent goal** (Claude Code's `/goal` sets one it checks before stopping), set it in its own turn. State the WO's end state as an observable outcome, not a method. The acceptance list checks that items were addressed; the goal checks that the point was met. It has caught exactly that: a run whose every acceptance item was satisfiable as "prepared and parked" was stopped because the goal said *proven*. **Prepared is not proven.** When a goal fires, the builder should go looking for a way to prove the claim, not for a reason it does not apply.
 
-**It has now fired, and on the clause a checklist could not express.** A builder parked a cutover-migration run with an honest report: the work built, the runbook written, the disruptive steps correctly fenced as operator-present. **Every acceptance item was satisfiable as "prepared and parked."** The goal said *proven with the old scripts renamed aside* — and the hook stopped the park with *"§2 shows preparation, not executed proof."* **Prepared is not proven**, and that is the same distinction as *registered is not working* and *liveness is not identity*, arriving in a third costume. Keep the goal for exactly this: **the acceptance list checks that items were addressed; the goal checks that the point was met.**
-
-**But scope the goal to what the BUILDER can achieve alone — this is the failure mode of the technique.** In the very next run, a goal ended *"proven with the old scripts renamed aside"* — an on-device step the WO itself fenced as operator-present. The hook fired **nine consecutive times** demanding something the builder was **structurally forbidden to do**, until the runtime's block-cap cut it off. The builder was right every time; the goal was unsatisfiable. **A stop-gate the builder cannot clear is not a gate, it is a loop** — it burns tokens and wall-clock producing restatements of the same correct refusal.
-
-**It happened again, to the same architect, four hours after the rule was written here.** The next goal ended *"a force-stop no longer undoes the handoff: the node comes back under its own supervisor"* — an operator-present step by the WO's own acceptance section, and one the builder **structurally cannot perform: it IS the session that gets force-stopped.** The hook looped again; the builder held correctly again. **Knowing the rule is not the same as applying it, because the failure mode is seductive** — the operator-present step is usually the most important sentence in the WO, so it is exactly the sentence that wants to be the goal. **Write the goal, then ask one question of it: could the builder, alone, ever make this true? If no, it belongs in the WO.**
-
-**So: acceptance that requires the operator belongs in the WO, never in the goal.** Phrase the goal to end at the builder's boundary — *"…prepared, committed, and the proof script parked for the operator"* — and let the WO carry the operator-present steps. **The goal must be able to go green on the builder's own side, or it can only ever go red.**
-
-Note what the builder then did, because it is the behaviour this is meant to produce: rather than arguing the operator-present fence excused it, it **found the truest falsifiable version available inside its own fence** — running the supervision logic on a host where the old scripts genuinely do not exist. **A goal that fires should send the builder looking for a way to prove the claim, not for a reason the claim does not apply.**
+**End the goal at the builder's own authority boundary.** Before sending, ask of every clause: *can the builder make this true from its own branch, before any merge, with nobody else acting?* A merge, an operator-present step, a bot that reads only the default branch, a tap, a spend: each fails that test, and a goal containing one cannot go green, so the hook loops to its cap (nine times, on three separate occasions, twice to the same architect within hours of writing this rule; the failing clause is seductive because it is usually the WO's most important sentence). Rewrite such a clause to end at *"prepared and parked"* and keep the real condition in the WO's acceptance section.
 
 **Set it in two stages, and confirm.** Send `/goal` **alone** first: it prints the goal currently in force and confirms the command is live. Then send the new goal as a second message. Two reasons, both measured:
 
@@ -151,11 +148,11 @@ Note what the builder then did, because it is the behaviour this is meant to pro
 The message itself:
 
 1. **Sync first** — "fetch, branch from current <base>," and name the expected HEAD. Stale-clone confusion is the most common opening failure.
-2. **Point at the WO file to pull from, and the docs as source of truth** — the WO, `architecture.md`, the ratified spike. The session reads from durable storage, not from the message.
+2. **Point at the WO file, never paste it** — the WO in the repo the builder can reach, plus the docs and the ratified spike as source of truth. Long pastes collapse or silently fail; a file can be reopened. With no shared storage, hand the human a standalone `.md` to carry. Then confirm the session picked it up.
 3. **State the cadence in the first two sentences** — spike-first-then-STOP, or build.
 4. **Carry ratified decisions inline, with reasons** — so the builder neither relitigates them nor drifts off them.
 5. **Invariants and flag-and-stop, compactly.**
-6. **Close with the gate** — the adversarial run, then `FEEDBACK.md`, one PR, left unmerged.
+6. **Close with the gate** — the adversarial run, the reduction pass, then `FEEDBACK.md`, one PR, left unmerged.
 
 **What the kickoff carries that the WO cannot.** The WO is durable and the builder re-reads it; the kickoff is the moving part. It earns its place when it carries **what changed since the WO was written**, **state the builder has no way to see** (what merged, what deployed, what the operator decided), and **a correction to a premise the WO rests on**. **Check the builder's tree has the current WO before writing one** — one command — and if it does and nothing has changed, the kickoff is optional and the burden is on you to name what it adds. Backstory the builder does not need is context spent for nothing.
 
@@ -163,17 +160,9 @@ The message itself:
 
 When superseding an earlier instruction, say "supersede" and restate the whole shape. A half-applied correction is worse than the original.
 
-## Delivering the work order — durable file, thin pointer
-
-Never paste a long WO into the build session. It is the same rule as pointing the builder at the repo instead of chat: durable storage on the builder's side, a thin message across the boundary. Long pastes collapse or silently fail to submit, and even when they land, a WO the builder can only re-read by scrolling is worse than one it can reopen as a file.
-
-Preferred: write the WO to a file the builder can reach — the repo working copy or worktree, or a volume the PM session can read — and send a kickoff that points at the path. Fallback, when there is no shared storage: render the WO as a standalone `.md` and hand it to the human to carry into the build instance. Present the file; do not settle for pasting.
-
-Either way the kickoff stays thin, and after sending it, confirm the session actually picked up the file rather than sitting on a collapsed paste. Do not assume delivery.
-
 ## Session hygiene
 
-Compact, do not clear, and compact before the next WO. A builder that keeps its model of the codebase does not rediscover the architecture, the conventions, and its own recent work every time — that rediscovery is real cost on every WO. Reserve a full wipe for genuine context exhaustion, or when prior framing would mislead (a reversed design whose superseded reasoning must not bleed into the new build). When compaction is in flight, let it finish before the WO lands.
+Never clear a builder's context; compact only when it actually fills, not ceremonially before each WO. A builder that keeps its model of the codebase does not rediscover the architecture, the conventions and its own recent work every time. The one exception is prior framing that would mislead (a reversed design whose superseded reasoning must not bleed into the new build). If compaction is in flight, let it finish before the WO lands.
 
 ## Reviewing what the builder parks
 
@@ -185,7 +174,7 @@ The feedback doc is a claim; your job is verification. This is what makes the ar
 4. **Run the tests against the PR's code** by whatever live means fit — most often an MCP shell against a worktree at that branch — rather than trusting reported counts or assuming a local clone.
 5. **Verify security-critical claims at the source** — if the builder says a component holds no credential, or a hook is inert when unconfigured, read those lines.
 6. **Rule on every decision-needed item, with reasons** — including the ones you agree with, so the record shows they were weighed.
-7. **Merge only after this review and only at the human's direction.** You or the co-architect may perform it; the builder never does. Recommend, then wait for the word.
+7. **Merge after this review passes.** The human is the gate and sets the standing direction; within it, the architect is the reviewer and the merge hand, and asks only when the human is required (an irreversible step, a deploy that needs them present, a call that is theirs). The builder never merges.
 
 When the builder's design beats the one you specified, say so and adopt it. A review process that cannot absorb a better idea trains the builder to stop offering them.
 
@@ -193,7 +182,7 @@ When the builder's design beats the one you specified, say so and adopt it. A re
 
 Reviewing the branch is not the end of the work order. **What the build learned has to reach the steering documents, or it reaches nothing.** This is the step that gets skipped, and skipping it is expensive in a way that stays invisible for months.
 
-The evidence is concrete. An audit of one mature project found four months of ratified change that had reached the code, the tests, and a running open-threads ledger but never the steering docs — including a northstar decision that had been false in the built system for three weeks, and resume instructions citing two work-order files that did not exist. Every one of those changes passed through a review exactly like this one. Nothing was careless; there was simply no step that said *write it down where the next context-less reader will look*.
+One audit found four months of ratified change that reached the code and tests but never the steering docs, including a northstar decision false in the built system for three weeks. Every change had passed a review like this one; there was simply no step that said *write it where the next context-less reader will look*.
 
 So after you rule on the feedback and before you call the WO closed, make five passes — each one short, and each one skipped by default unless it is named:
 
@@ -220,6 +209,4 @@ Write to the builder as a colleague with standing to object, not a code vending 
 
 ## This discipline is living — improve it
 
-This skill is not set concrete. It was earned in practice and sharpened by use, and it should keep improving the same way. As you run it across real handoffs — especially long or repeated ones — you will notice friction the current wording does not cover, a step that could be tighter, or a habit worth adding that would clearly help the next run. When something like that shows real additive value, say so: surface it to Scotty with the concrete case that prompted it and why it would help future use. This is the same upward-feedback instinct the skill asks of a builder, turned on the discipline itself.
-
-Do not silently rewrite the discipline mid-task — a change to the shared process is a decision, not a build step, exactly as the invariant block states. Raise it, let it be ratified, and once it is, fold it into both this skill and its source keystone so the two never drift apart. Refinements and additions are expected here, not exceptional: this discipline is a load-bearing structure of Claude and Scotty's collaborative partnership, and it is meant to grow as that partnership does.
+It was earned in practice and should keep improving the same way. When a handoff shows friction the wording does not cover, raise it with Scotty with the concrete case. Do not rewrite the discipline mid-task: a process change is a decision, ratified first, then folded into this skill and its source in ClearForge-skills so the two never drift.
