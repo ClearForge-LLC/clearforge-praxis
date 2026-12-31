@@ -129,6 +129,11 @@ referenced by number in the architecture, restated in slices by each work order 
 defined in exactly one place. A roadmap introducing an invariant is a defect; the
 one legitimate exception is in §8.
 
+**CI splits the same way.** What each change gets tested against is a ruling →
+architecture (`references/architecture.md` §3.1). The full-suite run that ends a
+phase is part of its exit gate → roadmap. Rule on it at genesis, while there are
+no checks to retrofit.
+
 ## 4. Placement, naming, the front door
 
 ```
@@ -233,7 +238,8 @@ document's acceptance checklist.
 - **`references/northstar.md`** — the one sentence, falsifiable invariants,
   non-goals that stop relitigation.
 - **`references/architecture.md`** — ground truth and the corrections table,
-  rulings with reasons, seams that are security boundaries, traceability.
+  rulings with reasons, how changes are tested, seams that are security
+  boundaries, traceability.
 - **`references/roadmap.md`** — phases, dependency ordering, exit gates, critical
   path, reconciliation.
 
@@ -287,7 +293,7 @@ gates checkable: both are consumed by a session that cannot see this conversatio
 builder's `FEEDBACK.md` and then, unless carried, stop. They belong here:
 
 - a changed or superseded ruling → an **Amendments** row, dated, with reasoning,
-  including when the original was wrong;
+  including when the original was wrong, and the body rewritten to match (§5);
 - a change to something that must stay true → the **northstar**, re-ratified,
   never folded into a feature work order;
 - built diverging from planned → the roadmap's **reconciliation** table, history

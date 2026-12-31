@@ -94,6 +94,43 @@ nobody can defend six weeks on.
 | Verdict storage | Append-only, one row per drill | A mutable verdict cannot answer "was this green last Tuesday", which is the question asked after an incident |
 | Legacy-format archives | Do not decide yet — spike it (`RDRL-WO-0103`) | Prior: a second restore path is cheaper than a migration. Held loosely; the spike may show the three archives are past retention and the question is moot |
 | Alert transport | **Departure from the house default of email** — use the paging service | Email fails silently into a filter, and invariant 3 requires failure to be loud. Recorded as a departure so it is not later mistaken for drift |
+| How a change is tested | In proportion to what it could break, in three levels (§4.1) | The full suite restores the largest archive, 6m 12s before the first comparison. A wording fix should not wait for that; a change to the comparison must |
+
+### 4.1 How a change is tested
+
+Rules in `ci/levels` read the paths a pull request changes. The highest match
+wins, and the copy on the main branch is the one that runs, so a pull request
+cannot lower its own level.
+
+| Level | Paths | What runs |
+|---|---|---|
+| Low | `docs/`, `README.md` | Quick checks: links, document structure, lint, secret scan |
+| Normal | One of `runner/select/`, `verdict/`, `dashboard/` | Quick checks, plus every test that names that path below |
+| High | `runner/compare/`, `runner/common/`, `policy/`, the lock file, `ci/`, two or more Normal areas, and any path not named here | The full suite |
+
+`runner/compare/` is one area and still High: a bug there gives a confident wrong
+answer, not a failure anyone would see.
+
+The stage, one value in `ci/stage`, sets the minimum: `building` is Low, `gate`
+and `maintenance` are High. `gate` holds from the start of a phase's gate until
+it passes. The full suite also runs nightly from scratch.
+
+Each check states what it depends on, in its own header:
+
+| Check | Depends on |
+|---|---|
+| Artifact selection | `runner/select/`, `runner/common/` |
+| Verdict is append-only | `verdict/`, `runner/common/` |
+| Dashboard shows verdict and age | `dashboard/`, `verdict/` |
+| Corrupted row is caught | `runner/compare/`, `runner/common/`, the database version |
+| Largest archive restores | Everything, so it runs only at High |
+
+So a change to `verdict/` also runs the dashboard's test, which nobody has to
+remember. One final job is the required check. It fails unless every check the
+level selected ran and passed, because a skipped job reports success. Each run
+appends its level, checks, outcomes and durations to `ci-results`, kept from the
+first run. There are no shards: one check takes nearly all the time, and sharding
+cannot shorten a single check.
 
 ## 5. Runtime and deployment
 
@@ -141,6 +178,7 @@ Work-order-level implementation detail, and sequence. Sequence lives in
 | Date | Section | Change | Rationale |
 |---|---|---|---|
 | 2026-08-11 | — | Initial version | Seed |
+| 2026-12-31 | §4, §4.1 | Ruled how a change is tested | The question had not been asked; without a ruling, every check runs on every change |
 
 New sections continue the sequence and never reuse a number, even when an
 amendment logically belongs beside an existing section. Numbers get cited from
