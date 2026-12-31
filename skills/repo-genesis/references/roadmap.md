@@ -53,6 +53,20 @@ and each finding is either made, with the suite and mutations still green, or
 filed as a work order. That is checkable: the report exists and names each
 finding's outcome.
 
+**The gate checks are that reduction pass, the full suite, and the security test
+where the phase has one.** The full suite is every CI check, run from scratch on
+the commit the gate is passed on, green, with the run linked. Where the suite is
+sharded, the gate also confirms from the recorded times that no shard is past the
+margin the architecture names. Rebalancing is automatic and ongoing; the gate
+only checks that it worked.
+
+What smaller changes run between gates is an architecture ruling
+(`references/architecture.md` §3.1); cite it, do not restate it. Where that
+ruling has levels, the first phase builds them, and its gate proves them from both
+ends: while building, a docs-only change runs only the quick checks, and a path no
+rule names runs everything. When the last gate passes, the project's stage becomes
+maintenance and every change gets the full suite.
+
 Note where the example's gates come from — several are the *falsification column*
 of a northstar invariant, run as a test. An invariant written falsifiably arrives
 here already knowing how it will be proven; that is the cheapest route to a real
@@ -119,6 +133,8 @@ looking. **Prompt this at every phase boundary:** cheap there, expensive at laun
 
 - Every phase has a goal, dependencies, work orders, and an objectively verifiable
   exit gate.
+- Every exit gate includes the gate checks (§2), stated once for all phases or in
+  each.
 - No dates.
 - Critical path names risk concentration, parallelism, and human-track work.
 - Numbering section states the `PREFIX`, cites `SKILL.md` §6 rather than redefining

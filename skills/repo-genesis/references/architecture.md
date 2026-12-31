@@ -21,11 +21,12 @@ from the strongest document in the corpus:
 > them. The roadmap tracks sequence; this tracks shape."*
 
 **Required sections:** status line · how to use it (incl. the divergence rule) ·
-ground truth (§2) · shape and seams (§4) · ratified rulings (§3) · runtime and
-deployment · security posture · traceability (§6) · open questions with deciders ·
-Amendments · Provenance. Scale them to the project; do not drop them. A section
-reading *"None — this project has no governing standard"* is worth more than a
-missing one, because it records that the question was asked.
+ground truth (§2) · shape and seams (§4) · ratified rulings (§3), including how
+changes are tested (§3.1) · runtime and deployment · security posture ·
+traceability (§6) · open questions with deciders · Amendments · Provenance. Scale
+them to the project; do not drop them. A section reading *"None — this project has
+no governing standard"* is worth more than a missing one, because it records that
+the question was asked.
 
 ## 2. Ground truth — measure before you design
 
@@ -76,6 +77,60 @@ three columns:
 - **"Do not decide yet — spike it" is a legitimate ruling**, recorded as one, with
   the architect's prior stated so the spike has something to test rather than a
   blank page. The example does this and marks the prior as held loosely.
+
+### 3.1 The CI ruling: test in proportion to what a change could break
+
+**Rule on this before the first check is written.** In one project CI could tell
+only documents from code. It grew to 20 parallel shards, and any code change
+reran all of them: about 45 minutes in one measured run. With no record of which
+checks a code change could affect, none could safely be left out.
+
+Fixed rules read the paths each pull request changes and set its level. The
+highest match wins:
+
+| Level | The change touches | What runs |
+|---|---|---|
+| Low | Documents only, and none that a test or a build reads | The quick checks |
+| Normal | Code in one area | The quick checks, plus every test that area can affect |
+| High | Shared code, security, dependencies, the CI rules themselves, or any path no rule names | The full suite |
+
+- **Low is quick checks, never none.** They take seconds, and a document can still
+  carry a secret or a broken link.
+- **The project's stage sets the minimum:** Low while building, High at a phase
+  gate and in maintenance. The stage is one value in a file the rules read, so
+  changing it is a change to the CI rules.
+- **The rules decide, never the builder.** Run them from the main branch's copy,
+  so a pull request cannot lower its own level.
+- **Every check states what it depends on from its first day** — the paths and
+  tool versions it reads. That line is what lets Normal choose tests, and later
+  lets a pass be reused when nothing under it changed. Written with the check it
+  costs a minute; added to hundreds of checks it is an audit. A check without the
+  line runs every time.
+- **The full suite also runs nightly, from scratch, reusing no earlier pass.** A
+  dependency line can be wrong, and only a run that trusts none of them shows it.
+- **No check runs only after a merge.** In the same project one did, and main
+  broke with nothing red on any pull request.
+- **A check left out must not read as a pass.** On GitHub a required workflow
+  skipped by a path filter stays pending and blocks the merge, while a job
+  skipped by a condition reports success. So the job that sets the level and one
+  final job always run, and the final job is the required check: it fails unless
+  everything the level selected ran and passed.
+- **Keep the results from the first run** — change, level, each check, outcome,
+  duration — somewhere that does not expire. Predicting which tests matter needs
+  that history. Record now; do not build the prediction yet.
+- **Once the suite is big enough to shard, balance it by time.** Assign checks to
+  shards by their recorded durations, not by count, and recompute that
+  automatically. Use several recent runs, because the same check varies from
+  machine to machine. Flag it when the slowest shard runs past the others by more
+  than a margin the ruling names: shards drift as checks are added, and nothing
+  else reports it. A single check longer than the other shards has to be split;
+  more shards cannot shorten it.
+
+**Scale it to the repo.** Where the whole suite is quick, the ruling is one line:
+every change runs everything, how long that takes, and the time at which the
+levels get built. A few quick checks need no shards. In a docs-only repo the quick checks *are* the full suite. Even
+then, each check carries its dependency line. The example's §4.1 shows the full
+form.
 
 ## 4. Seams, and which are boundaries
 
@@ -128,6 +183,8 @@ revision is unverifiable a month later. Where none governs, say so explicitly.
 
 - Ground truth measured, commands cited, contradictions in a corrections table.
 - Every ruling has a reason; every departure is labelled one.
+- The CI ruling is present: the levels and the stage minimum, or one line saying
+  everything runs on every change and what would end that.
 - Seams that are security boundaries identified as such.
 - Open questions name a decider and what they block.
 - Traceability table present, or an explicit "no governing standard".

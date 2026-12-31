@@ -19,6 +19,18 @@ Every phase carries four things: a **goal** in one sentence, its **dependencies*
 its **work orders**, and an **exit gate** that is objectively verifiable. A phase
 is done when its gate passes, not when the code is written.
 
+**Every exit gate in §5 also requires two checks**, stated here once:
+
+- **The full suite.** With the stage set to `gate`, it runs from scratch on the
+  commit the gate is passed on, every check is green, and the run is linked beside
+  the gate.
+- **The subsystem-sized reduction pass.** Its report is in the repo, and each
+  finding is either made, with the suite and mutations still green, or filed as a
+  work order.
+
+P0 also requires a security test, because the read-only credential is a trust
+boundary: its report is in the repo and nothing blocking is open.
+
 This document introduces no invariants. Those live in `northstar.md` and are
 cited by number. A roadmap that asserts a new constraint is a defect.
 
@@ -83,12 +95,17 @@ P0 ──> P1 ──> P2 ──> P3
   narrowed IAM policy actually blocks writes.
 - `RDRL-WO-0002` — scratch provisioning and teardown.
 - `RDRL-WO-0003` — read-only credential path.
+- `RDRL-WO-0004` — CI: the levels, the final required job, and the results log
+  (`architecture.md` §4.1). In the first phase, so every later check is written
+  with its dependency line.
 
 **Exit gate**
 
 - `aws s3api put-object` with the drill's credentials returns `AccessDenied`.
 - A drill run leaves zero scratch containers behind: `docker ps -a --filter
   name=drill-scratch` prints no rows.
+- At stage `building`, a pull request changing only `docs/` runs the quick checks
+  and nothing else; one adding a path no rule names runs the full suite.
 
 ### P1 — One honest drill
 
@@ -163,9 +180,13 @@ reboot.
 ## 6. Standing cadence
 
 Every work order inherits: spike first on anything novel, then stop for review;
-one pull request per work order, left unmerged; an adversarial pass before the
-feedback document; and no number faked — a blocked measurement is reported as
-blocked with the harness that would produce it later.
+one pull request per work order, left unmerged; an adversarial pass, then a
+reduction pass, before the feedback document; and no number faked — a blocked
+measurement is reported as blocked with the harness that would produce it later.
+
+CI sets each pull request's level (`architecture.md` §4.1); no work order names
+one. When the last gate passes, the stage becomes `maintenance` and every change
+gets the full suite.
 
 ## 7. Reconciliation — plan versus built
 
@@ -187,6 +208,8 @@ boundary and expensive at the end.
 | Date | Section | Change | Rationale |
 |---|---|---|---|
 | 2026-08-11 | — | Initial version | Seed |
+| 2026-12-31 | §1, §5 (P0), §6 | The full suite at every gate; `RDRL-WO-0004` added | Follows the ruling in `architecture.md` §4.1 |
+| 2026-12-31 | §1, §6 | The reduction pass at every gate and every work order; a security test at P0 | The gate checks were incomplete: only the full suite was named |
 
 ## 9. Provenance
 

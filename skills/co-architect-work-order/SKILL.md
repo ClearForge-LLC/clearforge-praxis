@@ -69,6 +69,7 @@ Invariants are the handful of things that must stay true no matter what a WO ask
 
 * **Protected surfaces diff to empty.** Name the files or directories this work must not touch — the security-critical core, the code that enforces the system's guarantees. If a design forces touching one, that is a flag-and-stop, not the builder's call.
 * **Proof suites stay green** — the test batteries that establish the system's safety properties, re-run *with* the change present, not before it.
+* **CI's rules set what runs, never the WO or the builder.** Where the architecture has a CI ruling (`repo-genesis` owns how one is written), the WO cites it and names no level. A WO that adds a check gives it its dependency line in the same change.
 * **Additive / no-op when unwired.** New capability, when absent or unconfigured, leaves prior behavior byte-for-byte unchanged — which is what makes a large diff reviewable: the new path reasons about separately from the old.
 * **Fail closed.** A missing config, credential, or dependency refuses; it never silently substitutes a default for a safety-relevant input.
 * **Secrets by name only.** Environment-variable names and blank templates in the repo — never a live value, in code, config, image, log, or the WO itself.
@@ -104,7 +105,7 @@ Require the log to carry **what did not work, and why** alongside what did. A re
 * **yes** — cannot proceed correctly without your ruling. Answer every one explicitly before the next WO.
 * **no** — you should know it; not blocked.
 
-Also require a gates line (proof suites, test counts, lint, protected-surface diff status, as checkable facts) and a "what was deliberately not built" section — that one prevents the most expensive misunderstanding in this mode: assuming something shipped that never did.
+Also require a gates line (proof suites, test counts, lint, protected-surface diff status, as checkable facts; and, where CI has levels, the level that ran and what it left out, because a green run at a lower level is not a green full suite) and a "what was deliberately not built" section — that one prevents the most expensive misunderstanding in this mode: assuming something shipped that never did.
 
 ### FEEDBACK overwrite — promote first
 
@@ -129,6 +130,8 @@ Tell the builder exactly what should halt it and surface to you rather than be w
 * any path that fails open;
 * a secret about to land where it should not;
 * a proof suite that cannot be shown green.
+
+**A question for the owner has to outlive the conversation it was asked in.** Where the owner keeps a live list of open decisions, add the question in the same step you ask it, in words they can answer cold, and close it in the step they answer. The machine's own agent rules say how. A line on that list is never their yes.
 
 ## Kickoff prompt design
 
@@ -174,7 +177,7 @@ The feedback doc is a claim; your job is verification. This is what makes the ar
 4. **Run the tests against the PR's code** by whatever live means fit — most often an MCP shell against a worktree at that branch — rather than trusting reported counts or assuming a local clone.
 5. **Verify security-critical claims at the source** — if the builder says a component holds no credential, or a hook is inert when unconfigured, read those lines.
 6. **Rule on every decision-needed item, with reasons** — including the ones you agree with, so the record shows they were weighed.
-7. **Merge after this review passes.** The human is the gate and sets the standing direction; within it, the architect is the reviewer and the merge hand, and asks only when the human is required (an irreversible step, a deploy that needs them present, a call that is theirs). The builder never merges.
+7. **Merge after this review passes and the required CI check is green on the head you reviewed.** Read which level ran: a check that was left out has not passed. The human is the gate and sets the standing direction; within it, the architect is the reviewer and the merge hand, and asks only when the human is required (an irreversible step, a deploy that needs them present, a call that is theirs). The builder never merges.
 
 When the builder's design beats the one you specified, say so and adopt it. A review process that cannot absorb a better idea trains the builder to stop offering them.
 
@@ -184,16 +187,16 @@ Reviewing the branch is not the end of the work order. **What the build learned 
 
 One audit found four months of ratified change that reached the code and tests but never the steering docs, including a northstar decision false in the built system for three weeks. Every change had passed a review like this one; there was simply no step that said *write it where the next context-less reader will look*.
 
-So after you rule on the feedback and before you call the WO closed, make five passes — each one short, and each one skipped by default unless it is named:
+So after you rule on the feedback and before you call the WO closed, make six passes — each one short, and each one skipped by default unless it is named:
 
-1. **Amendments.** Any ruling the build changed, contradicted, or superseded goes into the affected document's Amendments table, dated, with the reasoning. Including — especially — the rulings that turned out to be wrong. That table is the only evidence the process is working rather than being performed.
+1. **Amendments.** Any ruling the build changed, contradicted, or superseded goes into the affected document's Amendments table, dated, with the reasoning. Including — especially — the rulings that turned out to be wrong. That table is the only evidence the process is working rather than being performed. The row alone is not enough: rewrite the body to the current ruling and move the superseded text to the document's history file, or the next reader meets the old ruling stated as true.
 2. **Invariants.** A `decision-needed` item that changes something that must stay true goes to the northstar and is re-ratified there. Never fold it into a feature WO, and never let it live only in your reply.
 3. **Reconciliation.** When what was built diverges from what the roadmap planned — a WO that became two, an id inserted under pressure, a phase that absorbed work from the next one — add the row to the roadmap's reconciliation table. History is left as written; the table explains the divergence rather than erasing it.
-4. **Exit gate.** Ask whether this WO's merge satisfies its phase's gate. If it does, say so and record it. If the gate turns out not to be checkable now that the work exists, that is a finding about the gate — fix the gate, in the roadmap, with an amendment.
+4. **Exit gate.** Ask whether this WO's merge satisfies its phase's gate. If it might, run the gate checks the roadmap names on the commit the gate is passed on. Where CI has a stage, set it to `gate` first and link the full run beside the gate; once the gate passes, set it back to `building`, or to `maintenance` after the last gate. Then say so and record it. If the gate turns out not to be checkable now that the work exists, that is a finding about the gate — fix the gate, in the roadmap, with an amendment.
+5. **README.** Check its status line is still true and that it points at documents that exist. Nothing else in the process does.
+6. **FEEDBACK promote-or-needs-none.** Confirm the prior tip's findings were promoted to durable homes (or explicitly recorded needs-none) before calling the WO closed / before the next tip overwrites `FEEDBACK.md`.
 
-5. **FEEDBACK promote-or-needs-none.** Confirm the prior tip's findings were promoted to durable homes (or explicitly recorded needs-none) before calling the WO closed / before the next tip overwrites `FEEDBACK.md`.
-
-Use the `repo-genesis` skill for the mechanics of all five; it owns the amendment, numbering, and reconciliation rules, and the rule that matters most here — **never renumber, always continue the sequence**, because code and commits cite these numbers.
+Use the `repo-genesis` skill for the mechanics of the first five; it owns the amendment, history, numbering, and reconciliation rules (the sixth is defined above, under *FEEDBACK overwrite*), and the rule that matters most here — **never renumber, always continue the sequence**, because code and commits cite these numbers.
 
 **At every phase boundary, run the wider audit.** One project did this once, when its owner asked whether anything had fallen through: *"78 numbers planned, 49 merged, 41 unmerged, and most of the 41 are not missing."* It found one genuinely dropped item, and three more while looking. That pass is cheap at a phase boundary and expensive at launch.
 
